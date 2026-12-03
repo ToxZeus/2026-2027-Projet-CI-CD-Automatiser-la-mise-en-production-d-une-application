@@ -1,0 +1,16 @@
+# Copié sur le serveur dans /opt/projet-cicd/ à chaque déploiement.
+# La version déployée vient du fichier .env, écrit par deploy.sh :
+#   IMAGE=ghcr.io/toxzeus/projet-cicd:v1.0.0
+# Sans IMAGE, nginx:alpine sert de page de test.
+services:
+  web:
+    image: ${IMAGE:-nginx:alpine}
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

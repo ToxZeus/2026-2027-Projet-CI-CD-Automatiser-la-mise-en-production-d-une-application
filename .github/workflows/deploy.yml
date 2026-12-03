@@ -1,0 +1,59 @@
+name: Deploy
+
+on:
+  # Appelé par publish.yml après la publication de l'image.
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+  # Lancement manuel : sert au retour arrière.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Tag à déployer, par exemple v1.0.0"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ inputs.version }}
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+    steps:
+      - name: Vérifier le format de la version
+        run: |
+          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version attendue au format v1.0.0"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+
+      - name: Configurer SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077 && printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519)
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Copier le fichier Compose
+        run: scp deploy/compose.yaml "$VPS_USER@$VPS_HOST:/opt/projet-cicd/compose.yaml"
+
+      - name: Déployer
+        run: ssh "$VPS_USER@$VPS_HOST" bash -s -- "$VERSION" < deploy/deploy.sh
+
+      - name: Vérifier l'accès depuis l'extérieur
+        run: curl -fsS --retry 5 --retry-all-errors --retry-delay 3 -o /dev/null "http://$VPS_HOST:8080/"
