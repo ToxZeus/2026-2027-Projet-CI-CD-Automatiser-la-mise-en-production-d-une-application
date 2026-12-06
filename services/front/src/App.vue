@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { RouterLink, RouterView } from 'vue-router'
 import HelloWorld from './components/HelloWorld.vue'
+
+const appVersion = import.meta.env.VITE_APP_VERSION || 'dev'
 </script>
 
 <template>
@@ -9,6 +11,7 @@ import HelloWorld from './components/HelloWorld.vue'
 
     <div class="wrapper">
       <HelloWorld msg="You did it!" />
+      <p class="version">Version : {{ appVersion }}</p>
 
       <nav>
         <RouterLink to="/">Home</RouterLink>
@@ -29,6 +32,13 @@ header {
 .logo {
   display: block;
   margin: 0 auto 2rem;
+}
+
+.version {
+  font-size: 0.875rem;
+  color: var(--color-text);
+  opacity: 0.75;
+  margin-top: 0.5rem;
 }
 
 nav {
