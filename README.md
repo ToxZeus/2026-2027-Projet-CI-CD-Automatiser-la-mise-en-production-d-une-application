@@ -59,4 +59,27 @@ Le workflow [`.github/workflows/publish.yml`](.github/workflows/publish.yml) ex�
 
 ## Déploiement et retour arrière (rollback)
 
-*(Section à compléter avec la procédure fournie pour le déploiement et le rollback via `Actions → Deploy → Run workflow`.)*
+### Déploiement automatique
+
+Le workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) est appelé automatiquement à la fin de `publish.yml` avec le tag `vX.Y.Z` :
+
+1. Valide le format de la version (`^v[0-9]+\.[0-9]+\.[0-9]+$`).
+2. Copie [`deploy/compose.yaml`](deploy/compose.yaml) sur le VPS dans `/opt/projet-cicd/compose.yaml`.
+3. Exécute [`deploy/deploy.sh`](deploy/deploy.sh) via SSH :
+   - Télécharge l'image `ghcr.io/toxzeus/projet-cicd:<version>` **avant** de modifier la configuration en ligne.
+   - Sauvegarde le fichier `.env` actuel dans `.env.previous`, puis met à jour `IMAGE`.
+   - Redémarre le service (`docker compose up -d`) et vérifie le healthcheck local (`http://127.0.0.1:8080/`).
+4. Vérifie l'accès externe sur `http://<VPS_HOST>:8080/`.
+
+### Retour arrière automatique
+
+- Si `docker compose pull` échoue (image ou tag introuvable), la version en ligne reste inchangée.
+- Si le démarrage du conteneur ou le healthcheck échoue, `deploy.sh` restaure automatiquement `.env.previous` et redémarre la version précédente.
+
+### Retour arrière manuel
+
+Pour redéployer une version antérieure :
+
+1. Ouvrir l'onglet **Actions** sur GitHub et sélectionner le workflow **Deploy**.
+2. Cliquer sur **Run workflow**.
+3. Renseigner le champ **Tag à déployer** au format `vX.Y.Z` (par exemple `v1.0.0`) et valider.
