@@ -1,4 +1,4 @@
-# Projet CI/CD — Mise en production automatisée
+# Projet CI/CD - Mise en production automatisée
 
 Application frontend Vue 3 + TypeScript servie par Nginx dans un conteneur Docker, avec intégration continue, publication d'image sur GitHub Container Registry (GHCR) et déploiement automatisé sur VPS.
 
